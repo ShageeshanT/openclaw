@@ -189,6 +189,7 @@ describe("runMessageAction plugin dispatch", () => {
   ] as const)(
     "tells the agent to omit a stray clawhub field on %s",
     async (action, clawhubField) => {
+      registerGatewaySender();
       await expect(
         runMessageAction({
           cfg: createEnabledMessageActionConfig("gatewaychat"),
