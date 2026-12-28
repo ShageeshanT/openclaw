@@ -109,7 +109,11 @@ it("keeps draft-review skill reads gated without changing source bytes", async (
   expect(await fs.readFile(transcriptFile, "utf8")).toBe(transcript);
   expect(await fs.readFile(storeFile, "utf8")).toBe(store);
 });
-it("denies Code Mode skill listing outside the execution allowlist", async () => {
+it.each([
+  ["skills.list()", "skills_search"],
+  ['skills.search("guide")', "skills_search"],
+  ['skills.read("guide")', "skills_read"],
+])("answers a denied Code Mode %s with guidance", async (call, toolName) => {
   enableSkills();
   hoisted.createOpenClawCodingToolsMock.mockImplementation((options) =>
     createInstalledSkillTools(options?.installedSkills ?? []),
@@ -120,7 +124,7 @@ it("denies Code Mode skill listing outside the execution allowlist", async () =>
     sessionPrompt: async () => {
       result = await sessionTool("exec").execute("denied-skills", {
         title: "Check installed skill access",
-        code: "return await skills.list();",
+        code: `return await ${call};`,
       });
     },
     disableTools: false,
@@ -128,10 +132,7 @@ it("denies Code Mode skill listing outside the execution allowlist", async () =>
     config: { tools: { codeMode: true } },
   });
   expect(result).toMatchObject({
-    details: {
-      status: "failed",
-      error: expect.stringContaining(formatToolExecutionGatedMessage("skills_search", ["read"])),
-    },
+    details: { status: "completed", value: formatToolExecutionGatedMessage(toolName, ["read"]) },
   });
 });
 it("gates catalog-hidden tools during review while skill_workshop stays callable", async () => {

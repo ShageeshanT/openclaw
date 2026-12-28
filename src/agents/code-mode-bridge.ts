@@ -188,6 +188,15 @@ function requireCodeModeSwarmEnabled(ctx: ToolSearchToolContext): void {
   }
 }
 
+function skillToolRefusal(
+  ctx: ToolSearchToolContext,
+  toolName: "skills_read" | "skills_search",
+): string | undefined {
+  return ctx.toolExecutionAllow && !isToolExecutionAllowed(ctx.toolExecutionAllow, toolName)
+    ? formatToolExecutionGatedMessage(toolName, ctx.toolExecutionAllow)
+    : undefined;
+}
+
 export function requiresCodeModeCompletion(
   requests: readonly PendingBridgeRequest[],
   catalogProjection: CodeModeCatalogProjection,
@@ -473,13 +482,10 @@ export async function runBridgeRequest(params: {
         ) {
           throw new ToolInputError("skills_search is not available in this run.");
         }
-        if (
-          params.ctx.toolExecutionAllow &&
-          !isToolExecutionAllowed(params.ctx.toolExecutionAllow, "skills_search")
-        ) {
-          throw new ToolInputError(
-            formatToolExecutionGatedMessage("skills_search", params.ctx.toolExecutionAllow),
-          );
+        const refusal = skillToolRefusal(params.ctx, "skills_search");
+        if (refusal) {
+          value = refusal;
+          break;
         }
         if (!isAgentToolExecutionAvailable(skillsSearch.tool)) {
           throw new ToolInputError("skills.list needs skills_search, which this run can't call.");
@@ -505,6 +511,11 @@ export async function runBridgeRequest(params: {
         );
         if (!binding) {
           throw new ToolInputError(`${toolName} is not available in this run.`);
+        }
+        const refusal = skillToolRefusal(params.ctx, toolName);
+        if (refusal) {
+          value = refusal;
+          break;
         }
         const called = await params.runtime.callExactId(
           binding.id,
