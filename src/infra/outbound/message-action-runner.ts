@@ -562,7 +562,9 @@ export async function runMessageAction(
     action,
   });
   if (params.clawhub !== undefined && action !== "send") {
-    throw new Error('ClawHub recommendations require action="send".');
+    throw new Error(
+      `The clawhub field only works with action="send". Omit clawhub to run action="${action}".`,
+    );
   }
   if (action === "broadcast") {
     return handleBroadcastAction({ ...input, agentId: resolvedAgentId }, params);

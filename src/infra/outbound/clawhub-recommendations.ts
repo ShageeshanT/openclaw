@@ -39,22 +39,16 @@ import {
   searchClawHubSkills,
 } from "../clawhub-skills.js";
 
-const requestSchema = z.union(
-  [
-    z
-      .object({
-        query: z.string().trim().min(1).max(160),
-        kind: z.enum(["app", "plugin", "skill"]).optional(),
-      })
-      .strict(),
-    z.object({ plugin: z.string().trim().min(1).max(214) }).strict(),
-    z.object({ skill: z.string().trim().regex(CLAWHUB_SKILL_REFERENCE) }).strict(),
-  ],
-  {
-    error:
-      "ClawHub cards take either query (with optional kind) to search, or plugin or skill alone to name one exact package.",
-  },
-);
+const requestSchema = z.union([
+  z
+    .object({
+      query: z.string().trim().min(1).max(160),
+      kind: z.enum(["app", "plugin", "skill"]).optional(),
+    })
+    .strict(),
+  z.object({ plugin: z.string().trim().min(1).max(214) }).strict(),
+  z.object({ skill: z.string().trim().regex(CLAWHUB_SKILL_REFERENCE) }).strict(),
+]);
 
 const APP_TITLE_SEARCH_LIMIT = 20;
 const SKILL_SEARCH_LIMIT = 20;
@@ -169,7 +163,13 @@ function normalizedAppName(name: string): string {
 export async function resolveClawHubRecommendations(
   params: OfferContext & { request: unknown },
 ): Promise<ClawHubRecommendationResult> {
-  const request = requestSchema.parse(params.request);
+  const parsed = requestSchema.safeParse(params.request);
+  if (!parsed.success) {
+    throw new Error(
+      "The clawhub field takes either query (with optional kind) to search, or plugin or skill alone to name one exact package. Omit clawhub to send a message without ClawHub cards.",
+    );
+  }
+  const request = parsed.data;
   const access = { skipAuth: true };
   const inventory = () =>
     params.delivery === "cards"
