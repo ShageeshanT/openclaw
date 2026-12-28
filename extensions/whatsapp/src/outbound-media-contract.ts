@@ -18,6 +18,7 @@ import {
   stripToolCallXmlTags,
 } from "openclaw/plugin-sdk/text-chunking";
 import { resolveWhatsAppDocumentFileName } from "./document-filename.js";
+import { transcodeGifToMp4 } from "./outbound-gif.js";
 
 type WhatsAppOutboundPayloadLike = {
   text?: string;
@@ -53,6 +54,7 @@ type CanonicalWhatsAppLoadedMedia = {
   kind: Exclude<MediaKind, "sticker" | "unknown">;
   mimetype: string;
   fileName?: string;
+  gifPlayback?: true;
 };
 
 const WHATSAPP_VOICE_FILE_NAME = "voice.ogg";
@@ -146,6 +148,14 @@ export async function prepareWhatsAppOutboundMedia(
   const kind = options?.forceDocument
     ? "document"
     : inferWhatsAppMediaKind(media, resolvedContentType);
+  if (kind === "image" && resolvedContentType === "image/gif") {
+    return {
+      buffer: await transcodeGifToMp4(media.buffer),
+      kind: "video",
+      mimetype: "video/mp4",
+      gifPlayback: true,
+    };
+  }
   const nativeVoice = kind === "audio" && isWhatsAppNativeVoiceAudio(media.buffer);
   const mimetype = nativeVoice
     ? WHATSAPP_VOICE_MIMETYPE

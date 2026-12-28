@@ -239,10 +239,11 @@ export async function sendMessageWhatsApp(
         (chunk): chunk is string => Boolean(chunk),
       );
       const reportProgress = trailingTextChunks.length > 0 ? options.onDeliveryResult : undefined;
+      const gifPlayback = options.gifPlayback || media?.gifPlayback;
       const sendOptions: ActiveWebSendOptions | undefined =
-        options.gifPlayback || forceDocumentDelivery || accountId || documentFileName
+        gifPlayback || forceDocumentDelivery || accountId || documentFileName
           ? {
-              ...(options.gifPlayback ? { gifPlayback: true } : {}),
+              ...(gifPlayback ? { gifPlayback: true } : {}),
               ...(forceDocumentDelivery ? { asDocument: true } : {}),
               ...(documentFileName ? { fileName: documentFileName } : {}),
               accountId,

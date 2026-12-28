@@ -175,7 +175,11 @@ async function deliverWebReplyInActivityScope(params: WhatsAppReplyDeliveryParam
           : media.kind === "audio"
             ? { audio: media.buffer, ptt: true }
             : media.kind === "video"
-              ? { video: media.buffer, caption }
+              ? {
+                  video: media.buffer,
+                  caption,
+                  ...(media.gifPlayback ? { gifPlayback: true } : {}),
+                }
               : { document: media.buffer, fileName: media.fileName, caption };
       await send(
         () => transport.sendMedia({ ...mediaContent, mimetype: media.mimetype }, getQuote()),
