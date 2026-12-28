@@ -183,6 +183,27 @@ describe("runMessageAction plugin dispatch", () => {
     },
   );
 
+  it.each([
+    ["send", { query: "x", kind: "plugin", plugin: "x" }],
+    ["react", { query: "x" }],
+  ] as const)(
+    "tells the agent to omit a stray clawhub field on %s",
+    async (action, clawhubField) => {
+      await expect(
+        runMessageAction({
+          cfg: createEnabledMessageActionConfig("gatewaychat"),
+          action,
+          params: {
+            channel: "gatewaychat",
+            target: "channel:123",
+            message: "hello",
+            clawhub: clawhubField,
+          },
+        }),
+      ).rejects.toThrow(/^The clawhub field .* Omit clawhub to /u);
+    },
+  );
+
   it("keeps the scheduled reply receipt pending until ClawHub has resolved the offer", async () => {
     const gate = createLookupGate();
     const order: string[] = [];
