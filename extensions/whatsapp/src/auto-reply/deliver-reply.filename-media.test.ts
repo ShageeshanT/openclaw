@@ -7,7 +7,10 @@ import { createWhatsAppReplyTransportContext, deliverWebReply } from "./deliver-
 
 const hoisted = vi.hoisted(() => ({
   transcodeAudioBufferToOpus: vi.fn(),
+  transcodeGifToMp4: vi.fn(),
 }));
+
+vi.mock("../outbound-gif.js", () => ({ transcodeGifToMp4: hoisted.transcodeGifToMp4 }));
 
 vi.mock("openclaw/plugin-sdk/media-runtime", async () => {
   const actual = await vi.importActual<typeof import("openclaw/plugin-sdk/media-runtime")>(
@@ -26,6 +29,7 @@ describe("WhatsApp filename-only media delivery", () => {
   it.each([
     ["photo.png", undefined, "image/png", "image", "filename-only-media"],
     ["clip.mp4", undefined, "video/mp4", "video", "filename-only-media"],
+    ["loop.gif", undefined, "video/mp4", "video", "mp4-output", "GIF89a"],
     ["voice.ogg", undefined, "audio/ogg; codecs=opus", "audio", ogg("OpusHead")],
     ["voice.ogg", undefined, "audio/ogg; codecs=opus", "audio", "opus-output", ogg("\x01vorbis")],
     ["voice.mp3", undefined, "audio/ogg; codecs=opus", "audio", "opus-output"],
@@ -38,6 +42,7 @@ describe("WhatsApp filename-only media delivery", () => {
     async (fileName, contentType, mimetype, payloadKey, expectedBuffer, input = expectedBuffer) => {
       vi.clearAllMocks();
       hoisted.transcodeAudioBufferToOpus.mockResolvedValue(Buffer.from("opus-output"));
+      hoisted.transcodeGifToMp4.mockResolvedValue(Buffer.from("mp4-output"));
       vi.mocked(loadWebMedia).mockResolvedValueOnce({
         buffer: Buffer.from(input),
         contentType,
@@ -84,6 +89,7 @@ describe("WhatsApp filename-only media delivery", () => {
       } else {
         expect(mediaPayload).toHaveProperty("caption", "caption");
       }
+      expect(mediaPayload?.gifPlayback).toBe(fileName === "loop.gif" ? true : undefined);
       if (payloadKey === "document") {
         expect(mediaPayload).toHaveProperty("fileName", fileName);
       } else {

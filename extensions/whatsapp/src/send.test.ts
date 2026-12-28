@@ -11,6 +11,7 @@ const hoisted = vi.hoisted(() => ({
   reconnectingAccounts: new Set<string>(),
   getPNForLID: vi.fn<() => Promise<string | null>>(async () => null),
   transcodeAudioBufferToOpus: vi.fn(),
+  transcodeGifToMp4: vi.fn(),
 }));
 const loadWebMediaMock = vi.fn();
 let sendMessageWhatsApp: typeof import("./send.js").sendMessageWhatsApp;
@@ -40,6 +41,8 @@ vi.mock("./connection-controller-runtime-context.js", async () => {
     }),
   };
 });
+
+vi.mock("./outbound-gif.js", () => ({ transcodeGifToMp4: hoisted.transcodeGifToMp4 }));
 
 vi.mock("openclaw/plugin-sdk/outbound-media", async () => {
   const actual = await vi.importActual<typeof import("openclaw/plugin-sdk/outbound-media")>(
@@ -347,6 +350,18 @@ describe("web outbound", () => {
     media(buf, "video/mp4", "video");
     await sendText("gif", { mediaUrl: "/tmp/anim.mp4", gifPlayback: true });
     expect(sendMessage).toHaveBeenLastCalledWith("+1555", "gif", buf, "video/mp4", {
+      gifPlayback: true,
+    });
+  });
+
+  it("sends a GIF as looping video", async () => {
+    const gif = Buffer.from("GIF89a");
+    const mp4 = Buffer.from("mp4");
+    hoisted.transcodeGifToMp4.mockResolvedValueOnce(mp4);
+    media(gif, "image/gif", "image");
+    await sendText("gif", { mediaUrl: "/tmp/anim.gif" });
+    expect(hoisted.transcodeGifToMp4).toHaveBeenCalledWith(gif);
+    expect(sendMessage).toHaveBeenLastCalledWith("+1555", "gif", mp4, "video/mp4", {
       gifPlayback: true,
     });
   });
